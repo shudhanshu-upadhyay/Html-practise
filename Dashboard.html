@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vorve Command Center</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f0;color:#1a1a1a;min-height:100vh;padding:2rem 1rem}
+  .dash{max-width:820px;margin:0 auto}
+  .top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem}
+  .greeting{font-size:22px;font-weight:500}
+  .date-str{font-size:13px;color:#666;margin-top:3px}
+  .clock{font-size:20px;font-weight:500;text-align:right}
+  .hq{font-size:12px;color:#888;text-align:right}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+  .card{background:#fff;border:1px solid #e5e5e0;border-radius:14px;padding:1rem 1.25rem}
+  .card-title{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#aaa;margin-bottom:.75rem}
+  .stat-mini{text-align:center}
+  .stat-mini .val{font-size:26px;font-weight:500}
+  .stat-mini .lbl{font-size:11px;color:#888;margin-top:3px}
+
+  /* Tasks */
+  .cat-toggle{display:flex;gap:6px;margin-bottom:8px}
+  .cat-btn{font-size:11px;padding:4px 10px;border-radius:6px;border:1px solid #ddd;background:transparent;color:#888;cursor:pointer;transition:all .15s}
+  .cat-btn.sel-work{background:#dbeafe;color:#1d4ed8;border-color:#1d4ed8}
+  .cat-btn.sel-life{background:#d1fae5;color:#065f46;border-color:#059669}
+  .task-input-row{display:flex;gap:6px;margin-bottom:8px}
+  .task-input-row input{flex:1;font-size:13px;padding:7px 10px;border-radius:8px;border:1px solid #ddd;background:#fafaf8;color:#1a1a1a;outline:none;font-family:inherit}
+  .task-input-row input:focus{border-color:#059669}
+  .task-input-row button{padding:7px 14px;border-radius:8px;border:1px solid #059669;background:#1D9E75;color:#fff;font-size:14px;cursor:pointer;font-weight:500}
+  .task-item{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f0f0ec;font-size:13px}
+  .task-item:last-child{border-bottom:none}
+  .task-item input[type=checkbox]{width:15px;height:15px;accent-color:#1D9E75;cursor:pointer;flex-shrink:0}
+  .task-item .txt{flex:1}
+  .task-item .done-txt{text-decoration:line-through;color:#bbb}
+  .task-cat{font-size:10px;padding:2px 7px;border-radius:4px;font-weight:600;flex-shrink:0}
+  .task-cat.work{background:#dbeafe;color:#1d4ed8}
+  .task-cat.life{background:#d1fae5;color:#065f46}
+  .del{font-size:11px;color:#ccc;cursor:pointer;padding:0 4px;flex-shrink:0}
+  .del:hover{color:#e24b4a}
+  .empty-msg{font-size:13px;color:#bbb;padding:8px 0}
+
+  /* Timer */
+  .timer-mode{display:flex;gap:6px;justify-content:center;margin-bottom:10px}
+  .mode-btn{font-size:12px;padding:5px 11px;border-radius:8px;border:1px solid #ddd;background:transparent;color:#888;cursor:pointer;transition:all .15s}
+  .mode-btn.active{background:#1D9E75;border-color:#0F6E56;color:#fff}
+  .progress-ring{display:flex;justify-content:center;margin:4px 0}
+  .timer-display{font-size:46px;font-weight:500;text-align:center;letter-spacing:-1px;margin:6px 0}
+  .timer-btns{display:flex;gap:8px;justify-content:center;margin-top:10px}
+  .timer-btns button{flex:1;padding:8px;border-radius:8px;border:1px solid #ddd;background:transparent;color:#1a1a1a;font-size:13px;cursor:pointer;font-family:inherit;transition:background .15s}
+  .timer-btns button:hover{background:#f5f5f0}
+  .start-btn{background:#1D9E75 !important;border-color:#0F6E56 !important;color:#fff !important;font-weight:500 !important}
+  .start-btn:hover{background:#0F6E56 !important}
+
+  /* Habits */
+  .habit-row{display:flex;align-items:center;padding:9px 0;border-bottom:1px solid #f0f0ec}
+  .habit-row:last-child{border-bottom:none}
+  .habit-info{width:135px;flex-shrink:0}
+  .habit-name{font-size:14px}
+  .habit-streak{font-size:11px;color:#888;margin-top:1px}
+  .dots{display:flex;gap:5px}
+  .dot{width:24px;height:24px;border-radius:50%;border:1px solid #ddd;background:transparent;cursor:pointer;transition:background .15s;flex-shrink:0}
+  .dot.done{background:#1D9E75;border-color:#0F6E56}
+  .dot.miss{background:#e24b4a;border-color:#a32d2d}
+  .habit-header{display:flex;align-items:center;margin-bottom:8px}
+  .day-labels{display:flex;gap:5px;margin-left:135px}
+  .day-lbl{width:24px;text-align:center;font-size:10px;color:#bbb;font-weight:500}
+  .day-lbl.today{color:#1D9E75}
+  .dot-hint{font-size:11px;color:#bbb;margin-top:8px}
+
+  /* Quote */
+  .quote-box{background:#fafaf8;border-radius:10px;padding:.85rem 1rem;font-size:13px;color:#666;line-height:1.65;font-style:italic;cursor:pointer;border:1px solid #f0f0ec;transition:border-color .15s}
+  .quote-box:hover{border-color:#ddd}
+  .quote-author{display:block;margin-top:5px;font-size:11px;font-style:normal;color:#bbb}
+
+  @media(max-width:600px){
+    .grid2{grid-template-columns:1fr}
+    .grid3{grid-template-columns:1fr 1fr;gap:8px}
+    .day-labels{margin-left:120px}
+    .habit-info{width:120px}
+  }
+</style>
+</head>
+<body>
+<div class="dash">
+
+  <!-- Top bar -->
+  <div class="top-bar">
+    <div>
+      <div class="greeting" id="greeting">Good morning, Shudhanshu</div>
+      <div class="date-str" id="date-str"></div>
+    </div>
+    <div>
+      <div class="clock" id="clock"></div>
+      <div class="hq">Vorve HQ</div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="grid3">
+    <div class="card stat-mini">
+      <div class="val" id="tasks-stat">0/0</div>
+      <div class="lbl">Tasks done today</div>
+    </div>
+    <div class="card stat-mini">
+      <div class="val" id="habit-stat">0%</div>
+      <div class="lbl">Habit completion</div>
+    </div>
+    <div class="card stat-mini">
+      <div class="val" id="focus-stat">0m</div>
+      <div class="lbl">Focus time today</div>
+    </div>
+  </div>
+
+  <div class="grid2">
+
+    <!-- Tasks -->
+    <div class="card" style="grid-row:span 2">
+      <div class="card-title">Today's tasks</div>
+      <div class="cat-toggle">
+        <button class="cat-btn sel-work" id="cat-work" onclick="selCat('work')">Work</button>
+        <button class="cat-btn" id="cat-life" onclick="selCat('life')">Personal</button>
+      </div>
+      <div class="task-input-row">
+        <input type="text" id="task-input" placeholder="Add a task…" onkeydown="if(event.key==='Enter')addTask()">
+        <button onclick="addTask()">+</button>
+      </div>
+      <div id="task-list"></div>
+    </div>
+
+    <!-- Timer -->
+    <div class="card">
+      <div class="card-title">Focus timer</div>
+      <div class="timer-mode">
+        <button class="mode-btn active" onclick="setMode(25,this)">Focus 25</button>
+        <button class="mode-btn" onclick="setMode(5,this)">Break 5</button>
+        <button class="mode-btn" onclick="setMode(15,this)">Break 15</button>
+      </div>
+      <div class="progress-ring">
+        <svg width="100" height="100" viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="42" fill="none" stroke="#f0f0ec" stroke-width="6"/>
+          <circle id="prog-ring" cx="50" cy="50" r="42" fill="none" stroke="#1D9E75" stroke-width="6"
+            stroke-dasharray="264" stroke-dashoffset="264" stroke-linecap="round"
+            transform="rotate(-90 50 50)" style="transition:stroke-dashoffset .5s"/>
+        </svg>
+      </div>
+      <div class="timer-display" id="timer-disp">25:00</div>
+      <div class="timer-btns">
+        <button class="start-btn" id="start-btn" onclick="toggleTimer()">Start</button>
+        <button onclick="resetTimer()">Reset</button>
+      </div>
+    </div>
+
+    <!-- Quote -->
+    <div class="card" onclick="nextQuote()" title="Click for next quote" style="cursor:pointer">
+      <div class="card-title">Daily fuel — click to refresh</div>
+      <div class="quote-box" id="quote-box">Loading…<span class="quote-author" id="quote-auth"></span></div>
+    </div>
+
+  </div>
+
+  <!-- Habits -->
+  <div class="card">
+    <div class="card-title">Daily habits — this week</div>
+    <div id="habit-list"></div>
+  </div>
+
+</div>
+
+<script>
+// ── Clock & greeting ──────────────────────────────────────────
+function updateClock() {
+  const n = new Date();
+  const h = n.getHours(), m = n.getMinutes();
+  document.getElementById('clock').textContent =
+    (h % 12 || 12) + ':' + (m < 10 ? '0' : '') + m + ' ' + (h >= 12 ? 'PM' : 'AM');
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  document.getElementById('date-str').textContent =
+    days[n.getDay()] + ', ' + months[n.getMonth()] + ' ' + n.getDate() + ' ' + n.getFullYear();
+  const g = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('greeting').textContent = g + ', Shudhanshu';
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// ── Quotes ────────────────────────────────────────────────────
+const quotes = [
+  ["Discipline is choosing between what you want now and what you want most.", "Abraham Lincoln"],
+  ["Don't count the days, make the days count.", "Muhammad Ali"],
+  ["You don't rise to the level of your goals, you fall to the level of your systems.", "James Clear"],
+  ["Small daily improvements are the key to staggering long-term results.", "Unknown"],
+  ["The secret of getting ahead is getting started.", "Mark Twain"],
+  ["Do the hard work, especially when you don't feel like it.", "Seth Godin"],
+  ["Every action you take is a vote for the person you want to become.", "James Clear"],
+  ["It always seems impossible until it's done.", "Nelson Mandela"],
+  ["Work while they sleep. Learn while they party. Save while they spend.", "Unknown"],
+  ["Consistency is what transforms average into excellence.", "Unknown"],
+];
+let qi = Math.floor(Math.random() * quotes.length);
+function nextQuote() {
+  qi = (qi + 1) % quotes.length;
+  const [q, a] = quotes[qi];
+  document.getElementById('quote-box').innerHTML =
+    q + '<span class="quote-author">— ' + a + '</span>';
+}
+nextQuote();
+
+// ── Tasks ─────────────────────────────────────────────────────
+let tasks = JSON.parse(localStorage.getItem('vorve_tasks') || '[]');
+let selCatVal = 'work';
+
+function selCat(c) {
+  selCatVal = c;
+  document.getElementById('cat-work').className = 'cat-btn' + (c === 'work' ? ' sel-work' : '');
+  document.getElementById('cat-life').className = 'cat-btn' + (c === 'life' ? ' sel-life' : '');
+}
+
+function saveTasks() {
+  localStorage.setItem('vorve_tasks', JSON.stringify(tasks));
+  updateStats();
+}
+
+function addTask() {
+  const inp = document.getElementById('task-input');
+  const t = inp.value.trim();
+  if (!t) return;
+  tasks.push({ id: Date.now(), text: t, done: false, cat: selCatVal, date: new Date().toDateString() });
+  inp.value = '';
+  renderTasks();
+  saveTasks();
+}
+
+function renderTasks() {
+  const today = new Date().toDateString();
+  const todayTasks = tasks.filter(t => t.date === today);
+  const el = document.getElementById('task-list');
+  if (todayTasks.length === 0) {
+    el.innerHTML = '<div class="empty-msg">No tasks yet — add one above</div>';
+    return;
+  }
+  el.innerHTML = todayTasks.map(t => `
+    <div class="task-item">
+      <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask(${t.id})">
+      <span class="txt ${t.done ? 'done-txt' : ''}">${t.text}</span>
+      <span class="task-cat ${t.cat}">${t.cat === 'work' ? 'Work' : 'Life'}</span>
+      <span class="del" onclick="deleteTask(${t.id})">✕</span>
+    </div>`).join('');
+}
+
+function toggleTask(id) {
+  const t = tasks.find(x => x.id === id);
+  if (t) t.done = !t.done;
+  renderTasks();
+  saveTasks();
+}
+
+function deleteTask(id) {
+  tasks = tasks.filter(x => x.id !== id);
+  renderTasks();
+  saveTasks();
+}
+
+renderTasks();
+
+// ── Habits ────────────────────────────────────────────────────
+const HABITS = [
+  { name: 'Gym' },
+  { name: 'Read 30min' },
+  { name: 'Code / learn' },
+  { name: 'Client outreach' },
+];
+
+function getWeekDays() {
+  const today = new Date();
+  const day = today.getDay();
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(today);
+    d.setDate(today.getDate() - day + i);
+    return d.toDateString();
+  });
+}
+
+let habitData = JSON.parse(localStorage.getItem('vorve_habits') || '{}');
+
+function saveHabits() {
+  localStorage.setItem('vorve_habits', JSON.stringify(habitData));
+}
+
+function toggleHabit(hIdx, dateStr) {
+  const k = hIdx + '_' + dateStr;
+  habitData[k] = habitData[k] === 'done' ? 'miss' : habitData[k] === 'miss' ? null : 'done';
+  if (habitData[k] === null) delete habitData[k];
+  renderHabits();
+  saveHabits();
+  updateStats();
+}
+
+function getStreak(hIdx) {
+  let streak = 0;
+  const d = new Date();
+  while (true) {
+    const k = hIdx + '_' + d.toDateString();
+    if (habitData[k] === 'done') { streak++; d.setDate(d.getDate() - 1); }
+    else break;
+  }
+  return streak;
+}
+
+function renderHabits() {
+  const days = getWeekDays();
+  const today = new Date().toDateString();
+  const dayLabels = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  const el = document.getElementById('habit-list');
+
+  el.innerHTML = `
+    <div class="habit-header">
+      <div class="day-labels">
+        ${days.map(d => `<div class="day-lbl ${d === today ? 'today' : ''}">${dayLabels[new Date(d).getDay()]}</div>`).join('')}
+      </div>
+    </div>
+    ${HABITS.map((h, hIdx) => `
+      <div class="habit-row">
+        <div class="habit-info">
+          <div class="habit-name">${h.name}</div>
+          <div class="habit-streak">${getStreak(hIdx)} day streak</div>
+        </div>
+        <div class="dots">
+          ${days.map(d => {
+            const k = hIdx + '_' + d;
+            const s = habitData[k];
+            return `<div class="dot ${s || ''}" onclick="toggleHabit(${hIdx},'${d}')"></div>`;
+          }).join('')}
+        </div>
+      </div>`).join('')}
+    <div class="dot-hint">Click dot: once = done (green) · twice = missed (red) · thrice = clear</div>
+  `;
+}
+
+renderHabits();
+
+// ── Focus Timer ───────────────────────────────────────────────
+let timerSec = 25 * 60, timerTotal = 25 * 60;
+let timerRunning = false, timerInt = null, focusToday = 0;
+
+function setMode(min, btn) {
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  timerTotal = min * 60;
+  timerSec = timerTotal;
+  clearInterval(timerInt);
+  timerRunning = false;
+  document.getElementById('start-btn').textContent = 'Start';
+  updateTimerUI();
+}
+
+function fmtTime(s) {
+  return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60);
+}
+
+function updateTimerUI() {
+  document.getElementById('timer-disp').textContent = fmtTime(timerSec);
+  const elapsed = timerTotal - timerSec;
+  const pct = elapsed / timerTotal;
+  const circ = 264;
+  document.getElementById('prog-ring').setAttribute('stroke-dashoffset', circ - circ * pct);
+}
+
+function toggleTimer() {
+  if (timerRunning) {
+    clearInterval(timerInt);
+    timerRunning = false;
+    document.getElementById('start-btn').textContent = 'Resume';
+  } else {
+    timerRunning = true;
+    document.getElementById('start-btn').textContent = 'Pause';
+    timerInt = setInterval(() => {
+      if (timerSec > 0) {
+        timerSec--;
+        focusToday++;
+        updateTimerUI();
+        document.getElementById('focus-stat').textContent = Math.floor(focusToday / 60) + 'm';
+      } else {
+        clearInterval(timerInt);
+        timerRunning = false;
+        document.getElementById('start-btn').textContent = 'Start';
+        alert('Session complete! Take a break.');
+      }
+    }, 1000);
+  }
+}
+
+function resetTimer() {
+  clearInterval(timerInt);
+  timerRunning = false;
+  timerSec = timerTotal;
+  document.getElementById('start-btn').textContent = 'Start';
+  updateTimerUI();
+}
+
+updateTimerUI();
+
+// ── Stats ─────────────────────────────────────────────────────
+function updateStats() {
+  const today = new Date().toDateString();
+  const todayTasks = tasks.filter(t => t.date === today);
+  const done = todayTasks.filter(t => t.done).length;
+  document.getElementById('tasks-stat').textContent = done + '/' + todayTasks.length;
+  const habDone = HABITS.filter((_, i) => habitData[i + '_' + today] === 'done').length;
+  document.getElementById('habit-stat').textContent = Math.round(habDone / HABITS.length * 100) + '%';
+}
+
+updateStats();
+</script>
+</body>
+</html>
